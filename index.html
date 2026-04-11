@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Expense Tracker"/>
+<meta name="theme-color" content="#1a1a1a"/>
+<title>Expense Tracker</title>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#1a1a1a;--surface:#242424;--surface2:#2e2e2e;--border:#3a3a3a;
+  --text:#f0f0f0;--muted:#888;--green:#4ade80;--red:#f87171;
+  --blue:#60a5fa;--yellow:#fbbf24;--accent:#6366f1;
+  --fixed-bg:#1e2433;--custom-bg:#1e2820;
+  --tab-h:56px;--header-h:180px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:15px}
+body{display:flex;flex-direction:column}
+
+/* ── HEADER ── */
+#header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px 10px;flex-shrink:0}
+.month-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.month-name{font-size:18px;font-weight:700;color:var(--text)}
+.close-btn{background:#3a3a3a;color:var(--text);border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.close-btn:active{background:#4a4a4a}
+.paycheque-row{display:flex;gap:8px;margin-bottom:10px}
+.pay-block{flex:1;background:var(--surface2);border-radius:10px;padding:8px 10px}
+.pay-label{font-size:11px;color:var(--muted);margin-bottom:3px}
+.pay-input{background:transparent;border:none;color:var(--text);font-size:16px;font-weight:600;width:100%;outline:none;font-family:'Inter',sans-serif}
+.pay-input:focus{color:var(--blue)}
+.net-row{text-align:center}
+.net-label{font-size:11px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.net-amount{font-size:32px;font-weight:700;line-height:1.1}
+.net-amount.positive{color:var(--green)}
+.net-amount.negative{color:var(--red)}
+.summary-row{display:flex;justify-content:center;gap:24px;margin-top:6px}
+.sum-item{text-align:center}
+.sum-label{font-size:10px;color:var(--muted);text-transform:uppercase}
+.sum-val{font-size:13px;font-weight:600}
+.sum-val.paid{color:var(--green)}
+.sum-val.pending{color:var(--yellow)}
+
+/* ── SCROLL AREA ── */
+#scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--tab-h) + 8px)}
+
+/* ── SECTION ── */
+.section{margin:10px 10px 0}
+.section-header{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:12px;padding:12px 14px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.section-left{display:flex;align-items:center;gap:8px}
+.section-title{font-size:15px;font-weight:700}
+.chevron{font-size:12px;color:var(--muted);transition:transform .2s}
+.chevron.open{transform:rotate(90deg)}
+.section-stats{text-align:right;font-size:12px;color:var(--muted)}
+.section-net{font-weight:600}
+.section-net.positive{color:var(--green)}
+.section-net.negative{color:var(--red)}
+.section-body{margin-top:2px}
+
+/* ── EXPENSE ROW ── */
+.expense-list{display:flex;flex-direction:column;gap:2px}
+.exp-row{display:flex;align-items:center;gap:6px;border-radius:10px;padding:8px 10px;position:relative}
+.exp-row.fixed-item{background:var(--fixed-bg)}
+.exp-row.custom-item{background:var(--custom-bg)}
+.exp-row.done-item{opacity:.6}
+.exp-badge{font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;letter-spacing:.3px;flex-shrink:0}
+.badge-fixed{background:#1e3a5f;color:#60a5fa}
+.badge-custom{background:#1e3a1e;color:#4ade80}
+.exp-name{flex:1;font-size:14px;font-weight:500;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.exp-name-input{background:transparent;border:none;color:var(--text);font-size:14px;font-weight:500;width:100%;outline:none;font-family:'Inter',sans-serif}
+.exp-amount{font-size:14px;font-weight:600;color:var(--text);min-width:60px;text-align:right;cursor:pointer}
+.exp-amount-input{background:transparent;border:none;color:var(--blue);font-size:14px;font-weight:600;width:60px;text-align:right;outline:none;font-family:'Inter',sans-serif}
+.exp-controls{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.toggle-btn{border:none;border-radius:6px;padding:4px 7px;font-size:11px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.half-btn{background:#2a2a2a;color:var(--muted)}
+.half-btn.active-1h{background:#1e3a5f;color:#60a5fa}
+.half-btn.active-2h{background:#3a1e3a;color:#c084fc}
+.status-btn{background:#2a2a2a;color:var(--muted)}
+.status-btn.done{background:#14532d;color:var(--green)}
+.status-btn.pending{background:#451a03;color:var(--yellow)}
+.del-btn{background:transparent;border:none;color:#555;font-size:16px;cursor:pointer;padding:2px 4px;-webkit-tap-highlight-color:transparent}
+.del-btn:active{color:var(--red)}
+.note-row{padding:0 10px 6px 10px;margin-top:-2px;border-radius:0 0 10px 10px}
+.note-row.fixed-item{background:var(--fixed-bg)}
+.note-row.custom-item{background:var(--custom-bg)}
+.note-input{background:#1a1a1a;border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:12px;padding:4px 8px;width:100%;outline:none;font-family:'Inter',sans-serif}
+.note-input::placeholder{color:#555}
+.note-input:focus{border-color:#444;color:var(--text)}
+
+/* ── ADD BUTTON ── */
+.add-row{padding:8px 10px 4px}
+.add-btn{width:100%;background:var(--surface2);border:1px dashed var(--border);border-radius:10px;color:var(--muted);padding:10px;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
+.add-btn:active{background:var(--border)}
+
+/* ── TAB BAR ── */
+#tabbar{height:var(--tab-h);background:var(--surface);border-top:1px solid var(--border);display:flex;flex-shrink:0}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:var(--muted);font-size:11px;font-weight:600;-webkit-tap-highlight-color:transparent;border:none;background:transparent}
+.tab.active{color:var(--accent)}
+.tab-icon{font-size:20px}
+
+/* ── READONLY BANNER ── */
+.readonly-banner{background:#2a1f00;border:1px solid #5a3f00;border-radius:10px;margin:10px;padding:8px 12px;text-align:center;font-size:13px;color:var(--yellow)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--surface);border-radius:16px;padding:20px;width:100%;max-width:340px}
+.modal h3{font-size:17px;font-weight:700;margin-bottom:16px}
+.modal-msg{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5}
+.modal-btns{display:flex;gap:10px}
+.modal-btn{flex:1;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif}
+.modal-cancel{background:var(--surface2);color:var(--text)}
+.modal-confirm{background:var(--accent);color:#fff}
+
+/* scrollbar */
+#scroll::-webkit-scrollbar{width:3px}
+#scroll::-webkit-scrollbar-track{background:transparent}
+#scroll::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:2px}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="month-row">
+    <div class="month-name" id="monthName"></div>
+    <button class="close-btn" id="closeMonthBtn" onclick="confirmCloseMonth()">Close Month</button>
+  </div>
+  <div class="paycheque-row">
+    <div class="pay-block">
+      <div class="pay-label">1H Paycheque</div>
+      <input class="pay-input" id="pay1h" type="number" inputmode="decimal" placeholder="2154"/>
+    </div>
+    <div class="pay-block">
+      <div class="pay-label">2H Paycheque</div>
+      <input class="pay-input" id="pay2h" type="number" inputmode="decimal" placeholder="2154"/>
+    </div>
+  </div>
+  <div class="net-row">
+    <div class="net-label">Overall Net Balance</div>
+    <div class="net-amount" id="overallNet"></div>
+  </div>
+  <div class="summary-row">
+    <div class="sum-item"><div class="sum-label">Paid</div><div class="sum-val paid" id="totalPaid"></div></div>
+    <div class="sum-item"><div class="sum-label">Pending</div><div class="sum-val pending" id="totalPending"></div></div>
+  </div>
+</div>
+
+<div id="scroll">
+  <div id="currentView"></div>
+  <div id="prevView" style="display:none"></div>
+</div>
+
+<div id="tabbar">
+  <button class="tab active" id="tabCurrent" onclick="switchTab('current')">
+    <span class="tab-icon">📅</span>Current
+  </button>
+  <button class="tab" id="tabPrev" onclick="switchTab('prev')">
+    <span class="tab-icon">🗓</span>Previous
+  </button>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" style="display:none">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <div class="modal-msg" id="modalMsg"></div>
+    <div class="modal-btns">
+      <button class="modal-btn modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-btn modal-confirm" id="modalConfirmBtn"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONSTANTS ──
+const FIXED_DEFAULTS = [
+  {name:'Wifi',      amount:47,   half:'1H'},
+  {name:'Grocery',   amount:500,  half:'2H'},
+  {name:'Insurance', amount:217,  half:'1H'},
+  {name:'Phone',     amount:94,   half:'1H'},
+  {name:'Hydro',     amount:56,   half:'2H'},
+  {name:'Laundry',   amount:25,   half:'1H'},
+  {name:'Rent',      amount:2300, half:'1H'},
+  {name:'Loan',      amount:500,  half:'2H'},
+  {name:'Saving',    amount:1500, half:'2H'},
+  {name:'Eat Out',   amount:500,  half:'2H'},
+];
+
+// ── STATE ──
+let state = {current: null, previous: null};
+let activeTab = 'current';
+
+// ── PERSISTENCE ──
+function save() {
+  localStorage.setItem('expenseTracker_v2', JSON.stringify(state));
+}
+function load() {
+  const raw = localStorage.getItem('expenseTracker_v2');
+  if (raw) {
+    try { state = JSON.parse(raw); } catch(e) {}
+  }
+  if (!state.current) state.current = createMonth();
+  save();
+}
+
+// ── MONTH FACTORY ──
+function monthLabel(date) {
+  return date.toLocaleString('en-CA', {month:'long', year:'numeric'});
+}
+function nextMonthLabel(label) {
+  const [mon, yr] = label.split(' ');
+  const d = new Date(`${mon} 1, ${yr}`);
+  d.setMonth(d.getMonth() + 1);
+  return monthLabel(d);
+}
+function createMonth(fixedAmounts) {
+  const items = FIXED_DEFAULTS.map((f, i) => ({
+    id: 'f' + i,
+    name: f.name,
+    amount: fixedAmounts ? (fixedAmounts[f.name] ?? f.amount) : f.amount,
+    half: f.half,
+    status: 'Pending',
+    note: '',
+    fixed: true,
+  }));
+  return {
+    label: monthLabel(new Date()),
+    pay1h: 2154,
+    pay2h: 2154,
+    items,
+  };
+}
+function uid() { return 'c' + Date.now() + Math.random().toString(36).slice(2,6); }
+
+// ── CALCULATIONS ──
+function calcMonth(m) {
+  const items1h = m.items.filter(i => i.half === '1H');
+  const items2h = m.items.filter(i => i.half === '2H');
+  const sum = arr => arr.reduce((a,i) => a + Number(i.amount||0), 0);
+  const sumDone = arr => arr.filter(i=>i.status==='Done').reduce((a,i)=>a+Number(i.amount||0),0);
+  const sumPending = arr => arr.filter(i=>i.status==='Pending').reduce((a,i)=>a+Number(i.amount||0),0);
+  const exp1h = sum(items1h), exp2h = sum(items2h);
+  const net1h = Number(m.pay1h||0) - exp1h;
+  const net2h = Number(m.pay2h||0) - exp2h;
+  return {
+    net1h, net2h,
+    overall: net1h + net2h,
+    exp1h, exp2h,
+    paid: sumDone(m.items),
+    pending: sumPending(m.items),
+  };
+}
+
+// ── FORMAT ──
+function fmt(n) {
+  const abs = Math.abs(n);
+  const s = abs.toLocaleString('en-CA', {minimumFractionDigits:2, maximumFractionDigits:2});
+  return (n < 0 ? '-' : '') + '$' + s;
+}
+
+// ── RENDER ──
+function render() {
+  const m = state.current;
+  const calc = calcMonth(m);
+
+  // Header
+  document.getElementById('monthName').textContent = m.label;
+  document.getElementById('pay1h').value = m.pay1h;
+  document.getElementById('pay2h').value = m.pay2h;
+
+  const netEl = document.getElementById('overallNet');
+  netEl.textContent = fmt(calc.overall);
+  netEl.className = 'net-amount ' + (calc.overall >= 0 ? 'positive' : 'negative');
+
+  document.getElementById('totalPaid').textContent = fmt(calc.paid);
+  document.getElementById('totalPending').textContent = fmt(calc.pending);
+
+  // Header visibility
+  const isPrev = activeTab === 'prev';
+  document.getElementById('closeMonthBtn').style.display = isPrev ? 'none' : '';
+  document.getElementById('pay1h').disabled = isPrev;
+  document.getElementById('pay2h').disabled = isPrev;
+
+  if (isPrev) {
+    renderPrev();
+  } else {
+    renderCurrent();
+  }
+}
+
+function renderCurrent() {
+  document.getElementById('currentView').innerHTML = '';
+  document.getElementById('prevView').style.display = 'none';
+  document.getElementById('currentView').style.display = '';
+  const m = state.current;
+  document.getElementById('currentView').appendChild(buildMonthView(m, false));
+}
+
+function renderPrev() {
+  document.getElementById('currentView').style.display = 'none';
+  document.getElementById('prevView').style.display = '';
+  document.getElementById('prevView').innerHTML = '';
+  if (!state.previous) {
+    document.getElementById('prevView').innerHTML = '<div style="padding:30px;text-align:center;color:var(--muted)">No previous month data</div>';
+    // Update header to show previous month or blank
+    document.getElementById('monthName').textContent = 'No Previous Month';
+    document.getElementById('overallNet').textContent = '$0.00';
+    document.getElementById('overallNet').className = 'net-amount positive';
+    document.getElementById('totalPaid').textContent = '$0.00';
+    document.getElementById('totalPending').textContent = '$0.00';
+    document.getElementById('pay1h').value = '';
+    document.getElementById('pay2h').value = '';
+    return;
+  }
+  const m = state.previous;
+  const calc = calcMonth(m);
+  document.getElementById('monthName').textContent = m.label + ' (Read-only)';
+  document.getElementById('pay1h').value = m.pay1h;
+  document.getElementById('pay2h').value = m.pay2h;
+  const netEl = document.getElementById('overallNet');
+  netEl.textContent = fmt(calc.overall);
+  netEl.className = 'net-amount ' + (calc.overall >= 0 ? 'positive' : 'negative');
+  document.getElementById('totalPaid').textContent = fmt(calc.paid);
+  document.getElementById('totalPending').textContent = fmt(calc.pending);
+  const view = document.createElement('div');
+  view.appendChild(buildMonthView(m, true));
+  document.getElementById('prevView').appendChild(view);
+}
+
+function buildMonthView(m, readonly) {
+  const frag = document.createDocumentFragment();
+  if (readonly) {
+    const banner = document.createElement('div');
+    banner.className = 'readonly-banner';
+    banner.textContent = '🔒 Previous month — read-only';
+    frag.appendChild(banner);
+  }
+  ['1H','2H'].forEach(half => {
+    frag.appendChild(buildSection(m, half, readonly));
+  });
+  return frag;
+}
+
+// Track collapsed state
+const collapsed = {current:{}, prev:{}};
+
+function buildSection(m, half, readonly) {
+  const calc = calcMonth(m);
+  const net = half === '1H' ? calc.net1h : calc.net2h;
+  const exp = half === '1H' ? calc.exp1h : calc.exp2h;
+  const items = m.items.filter(i => i.half === half);
+  const key = (readonly ? 'prev' : 'current');
+  if (!(half in collapsed[key])) collapsed[key][half] = false;
+  const isOpen = !collapsed[key][half];
+
+  const section = document.createElement('div');
+  section.className = 'section';
+
+  const hdr = document.createElement('div');
+  hdr.className = 'section-header';
+  hdr.innerHTML = `
+    <div class="section-left">
+      <span class="chevron ${isOpen?'open':''}">▶</span>
+      <span class="section-title">${half} Expenses</span>
+    </div>
+    <div class="section-stats">
+      <span style="color:var(--muted)">Total: ${fmt(exp)}</span>
+      &nbsp;
+      <span class="section-net ${net>=0?'positive':'negative'}">Net: ${fmt(net)}</span>
+    </div>
+  `;
+  hdr.onclick = () => {
+    collapsed[key][half] = !collapsed[key][half];
+    render();
+  };
+  section.appendChild(hdr);
+
+  if (isOpen) {
+    const body = document.createElement('div');
+    body.className = 'section-body';
+    const list = document.createElement('div');
+    list.className = 'expense-list';
+    items.forEach(item => list.appendChild(buildExpRow(m, item, readonly)));
+    body.appendChild(list);
+    if (!readonly) {
+      const addRow = document.createElement('div');
+      addRow.className = 'add-row';
+      const addBtn = document.createElement('button');
+      addBtn.className = 'add-btn';
+      addBtn.textContent = '+ Add Expense';
+      addBtn.onclick = () => addExpense(half);
+      addRow.appendChild(addBtn);
+      body.appendChild(addRow);
+    }
+    section.appendChild(body);
+  }
+  return section;
+}
+
+function buildExpRow(m, item, readonly) {
+  const wrap = document.createElement('div');
+
+  const row = document.createElement('div');
+  row.className = `exp-row ${item.fixed ? 'fixed-item' : 'custom-item'} ${item.status==='Done'?'done-item':''}`;
+
+  const badge = document.createElement('span');
+  badge.className = `exp-badge ${item.fixed ? 'badge-fixed' : 'badge-custom'}`;
+  badge.textContent = item.fixed ? 'FIX' : 'CUST';
+  row.appendChild(badge);
+
+  if (!readonly) {
+    const nameInput = document.createElement('input');
+    nameInput.className = 'exp-name-input';
+    nameInput.value = item.name;
+    nameInput.maxLength = 24;
+    nameInput.addEventListener('change', e => {
+      item.name = e.target.value.trim() || item.name;
+      save(); render();
+    });
+    row.appendChild(nameInput);
+  } else {
+    const nameEl = document.createElement('span');
+    nameEl.className = 'exp-name';
+    nameEl.textContent = item.name;
+    row.appendChild(nameEl);
+  }
+
+  // Amount
+  const amtEl = document.createElement('span');
+  amtEl.className = 'exp-amount';
+  amtEl.textContent = fmt(Number(item.amount||0));
+  if (!readonly) {
+    amtEl.onclick = () => startEditAmount(amtEl, item);
+  }
+  row.appendChild(amtEl);
+
+  // Controls
+  const controls = document.createElement('div');
+  controls.className = 'exp-controls';
+
+  if (!readonly) {
+    // Half toggle
+    const halfBtn = document.createElement('button');
+    halfBtn.className = `toggle-btn half-btn ${item.half==='1H'?'active-1h':'active-2h'}`;
+    halfBtn.textContent = item.half;
+    halfBtn.onclick = () => {
+      item.half = item.half === '1H' ? '2H' : '1H';
+      save(); render();
+    };
+    controls.appendChild(halfBtn);
+
+    // Status toggle
+    const statusBtn = document.createElement('button');
+    statusBtn.className = `toggle-btn status-btn ${item.status==='Done'?'done':'pending'}`;
+    statusBtn.textContent = item.status;
+    statusBtn.onclick = () => {
+      item.status = item.status === 'Done' ? 'Pending' : 'Done';
+      save(); render();
+    };
+    controls.appendChild(statusBtn);
+
+    // Delete
+    const delBtn = document.createElement('button');
+    delBtn.className = 'del-btn';
+    delBtn.textContent = '×';
+    delBtn.onclick = () => {
+      m.items = m.items.filter(i => i.id !== item.id);
+      save(); render();
+    };
+    controls.appendChild(delBtn);
+  } else {
+    const statusBadge = document.createElement('span');
+    statusBadge.className = `toggle-btn status-btn ${item.status==='Done'?'done':'pending'}`;
+    statusBadge.textContent = item.status;
+    controls.appendChild(statusBadge);
+  }
+
+  row.appendChild(controls);
+  wrap.appendChild(row);
+
+  // Note row
+  if (!readonly) {
+    const noteRow = document.createElement('div');
+    noteRow.className = `note-row ${item.fixed ? 'fixed-item' : 'custom-item'}`;
+    const noteInput = document.createElement('input');
+    noteInput.className = 'note-input';
+    noteInput.placeholder = 'Add note…';
+    noteInput.value = item.note || '';
+    noteInput.addEventListener('change', e => {
+      item.note = e.target.value;
+      save();
+    });
+    noteRow.appendChild(noteInput);
+    wrap.appendChild(noteRow);
+  } else if (item.note) {
+    const noteRow = document.createElement('div');
+    noteRow.className = `note-row ${item.fixed ? 'fixed-item' : 'custom-item'}`;
+    noteRow.innerHTML = `<span style="font-size:12px;color:var(--muted)">${item.note}</span>`;
+    wrap.appendChild(noteRow);
+  }
+
+  return wrap;
+}
+
+function startEditAmount(el, item) {
+  const input = document.createElement('input');
+  input.className = 'exp-amount-input';
+  input.type = 'number';
+  input.inputMode = 'decimal';
+  input.value = Number(item.amount||0);
+  el.replaceWith(input);
+  input.focus();
+  input.select();
+  const commit = () => {
+    const val = parseFloat(input.value);
+    item.amount = isNaN(val) ? item.amount : val;
+    save(); render();
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e => { if (e.key==='Enter') { e.preventDefault(); commit(); } });
+}
+
+// ── ADD EXPENSE ──
+function addExpense(half) {
+  const m = state.current;
+  const item = {
+    id: uid(),
+    name: 'New Item',
+    amount: 0,
+    half,
+    status: 'Pending',
+    note: '',
+    fixed: false,
+  };
+  m.items.push(item);
+  save(); render();
+  // Focus the new item's name input after render
+  setTimeout(() => {
+    const inputs = document.querySelectorAll('.exp-name-input');
+    if (inputs.length) inputs[inputs.length-1].focus();
+  }, 50);
+}
+
+// ── PAYCHEQUE INPUTS ──
+document.getElementById('pay1h').addEventListener('change', e => {
+  state.current.pay1h = parseFloat(e.target.value) || 0;
+  save(); render();
+});
+document.getElementById('pay2h').addEventListener('change', e => {
+  state.current.pay2h = parseFloat(e.target.value) || 0;
+  save(); render();
+});
+
+// ── CLOSE MONTH ──
+function confirmCloseMonth() {
+  showModal(
+    'Close Month?',
+    `This will save ${state.current.label} as read-only and open a fresh month. Fixed item amounts will carry forward. Custom items will not carry forward.`,
+    'Close & Open New',
+    doCloseMonth
+  );
+}
+function doCloseMonth() {
+  const old = state.current;
+  // Collect fixed amounts from current month
+  const fixedAmounts = {};
+  old.items.filter(i => i.fixed).forEach(i => { fixedAmounts[i.name] = Number(i.amount); });
+  // New month label
+  const newLabel = nextMonthLabel(old.label);
+  const newMonth = createMonth(fixedAmounts);
+  newMonth.label = newLabel;
+  state.previous = old;
+  state.current = newMonth;
+  save();
+  switchTab('current');
+}
+
+// ── TABS ──
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('tabCurrent').className = 'tab' + (tab==='current'?' active':'');
+  document.getElementById('tabPrev').className = 'tab' + (tab==='prev'?' active':'');
+  render();
+}
+
+// ── MODAL ──
+let modalCallback = null;
+function showModal(title, msg, confirmLabel, cb) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalMsg').textContent = msg;
+  document.getElementById('modalConfirmBtn').textContent = confirmLabel;
+  modalCallback = cb;
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+  modalCallback = null;
+}
+document.getElementById('modalConfirmBtn').onclick = () => {
+  closeModal();
+  if (modalCallback) modalCallback();
+};
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+
+// ── INIT ──
+load();
+render();
+
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
